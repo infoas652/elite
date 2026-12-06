@@ -30,7 +30,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   Future<void> _initApp() async {
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(seconds: 3));
     if (!mounted) return;
     final auth = Provider.of<AuthProvider>(context, listen: false);
     await auth.init();
@@ -52,48 +52,90 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [EliteTheme.primaryDark, EliteTheme.primary, EliteTheme.primaryLight],
+            colors: [
+              Color(0xFF000000),
+              Color(0xFF0A0A0A),
+              Color(0xFF111111),
+              Color(0xFF0A0A0A),
+              Color(0xFF000000),
+            ],
           ),
         ),
-        child: Center(
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) => Opacity(
-              opacity: _fadeAnimation.value,
-              child: Transform.scale(
-                scale: _scaleAnimation.value,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset(
-                      'assets/images/logo_splash.png',
-                      width: 220,
-                      height: 220,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 140,
-                        height: 140,
-                        decoration: BoxDecoration(
-                          color: EliteTheme.accent,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        child: const Center(
-                          child: Text('E', style: TextStyle(
-                            fontSize: 64, fontWeight: FontWeight.w800,
-                            color: EliteTheme.primaryDark,
-                          )),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text('أناقة وخصوصية في كل تفصيلة', style: TextStyle(
-                      fontSize: 14, color: Colors.white.withOpacity(0.7),
-                    )),
-                  ],
+        child: Stack(
+          children: [
+            // Gold decorative line at top
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                height: 2,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.transparent, EliteTheme.accent, Colors.transparent],
+                  ),
                 ),
               ),
             ),
-          ),
+            // Gold decorative line at bottom
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                height: 2,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.transparent, EliteTheme.accent, Colors.transparent],
+                  ),
+                ),
+              ),
+            ),
+            Center(
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) => Opacity(
+                  opacity: _fadeAnimation.value,
+                  child: Transform.scale(
+                    scale: _scaleAnimation.value,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(
+                          'assets/images/logo_splash.png',
+                          width: 200,
+                          height: 200,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Text('EF',
+                            style: TextStyle(fontSize: 72, fontWeight: FontWeight.w800, color: EliteTheme.accent),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Container(
+                          width: 60,
+                          height: 1,
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Colors.transparent, EliteTheme.accent, Colors.transparent],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text('اكتشف فن الأقمشة', style: TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w700,
+                          color: Colors.white.withOpacity(0.9),
+                        )),
+                        const SizedBox(height: 8),
+                        Text('أناقة وخصوصية في كل تفصيلة', style: TextStyle(
+                          fontSize: 14, color: Colors.white.withOpacity(0.5),
+                        )),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

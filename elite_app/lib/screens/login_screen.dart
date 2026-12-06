@@ -23,8 +23,8 @@ class _LoginScreenState extends State<LoginScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [EliteTheme.primaryDark, EliteTheme.primary],
-            stops: [0, 0.4],
+            colors: [Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF111111)],
+            stops: [0, 0.3, 0.5],
           ),
         ),
         child: SafeArea(
@@ -33,22 +33,14 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               children: [
                 const SizedBox(height: 40),
-                Container(
-                  width: 80, height: 80,
-                  decoration: BoxDecoration(
-                    color: EliteTheme.accent,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Center(
-                    child: Text('E', style: TextStyle(
-                      fontSize: 40, fontWeight: FontWeight.w800, color: EliteTheme.primaryDark,
-                    )),
+                Image.asset(
+                  'assets/images/logo_splash.png',
+                  width: 120, height: 120,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Text('EF',
+                    style: TextStyle(fontSize: 48, fontWeight: FontWeight.w800, color: EliteTheme.accent),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text('Elite', style: TextStyle(
-                  fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white,
-                )),
                 const SizedBox(height: 40),
                 Container(
                   padding: const EdgeInsets.all(24),
