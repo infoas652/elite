@@ -9,6 +9,33 @@ const app = express();
 const { initFirebase } = require('./firebase');
 initFirebase();
 
+// Auto-migrate: create database tables on startup if missing
+(async () => {
+  const pool = require('./db');
+  try {
+    await pool.query('SELECT 1 FROM admins LIMIT 1');
+    console.log('Database tables OK.');
+  } catch (err) {
+    console.log('Tables missing, running auto-migration...');
+    try {
+      const mysql2 = require('mysql2/promise');
+      const conn = await mysql2.createConnection({
+        host: process.env.DB_HOST || '127.0.0.1',
+        port: parseInt(process.env.DB_PORT || '3306'),
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || '',
+        multipleStatements: true,
+      });
+      const schema = fs.readFileSync(path.join(__dirname, '..', 'database', 'schema.sql'), 'utf8');
+      await conn.query(schema);
+      await conn.end();
+      console.log('Auto-migration complete! Tables created.');
+    } catch (migErr) {
+      console.error('Auto-migration failed:', migErr.message);
+    }
+  }
+})();
+
 app.use(cors());
 app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));

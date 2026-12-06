@@ -72,7 +72,7 @@ DB_USER=root
 DB_PASSWORD=
 DB_NAME=elite_fabrics
 JWT_SECRET=$JWT_SECRET
-PORT=3000
+PORT=4000
 UPLOAD_DIR=./uploads
 FIREBASE_SERVICE_ACCOUNT=./firebase-service-account.json
 ENVFILE
@@ -95,7 +95,7 @@ pm2 delete elite 2>/dev/null || true
 pm2 start server.js --name elite
 pm2 save
 pm2 startup systemd -u root --hp /root 2>/dev/null || true
-echo "Backend running on port 3000."
+echo "Backend running on port 4000."
 
 # --- Setup Nginx reverse proxy ---
 echo ""
@@ -118,7 +118,7 @@ server {
     client_max_body_size 10M;
 
     location / {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:4000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection 'upgrade';
