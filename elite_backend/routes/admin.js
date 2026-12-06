@@ -195,6 +195,30 @@ router.put('/orders/:id/status', adminMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'حالة غير صالحة' });
     }
     await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, req.params.id]);
+
+    // Auto-notify customer about order status change
+    const statusAr = {
+      pending: 'بالانتظار', accepted: 'تم القبول',
+      cutting: 'قيد القص', delivering: 'قيد التوصيل', delivered: 'وصلت'
+    };
+    try {
+      const { sendToTokens, isEnabled } = require('../firebase');
+      if (isEnabled()) {
+        const [orders] = await pool.query('SELECT user_id FROM orders WHERE id = ?', [req.params.id]);
+        if (orders.length > 0) {
+          const [tokens] = await pool.query('SELECT token FROM fcm_tokens WHERE user_id = ?', [orders[0].user_id]);
+          if (tokens.length > 0) {
+            await sendToTokens(
+              tokens.map(t => t.token),
+              `تحديث الطلب #${req.params.id}`,
+              `حالة طلبك: ${statusAr[status]}`,
+              { type: 'order_status', order_id: String(req.params.id) }
+            );
+          }
+        }
+      }
+    } catch (_) {}
+
     res.json({ message: 'تم تحديث حالة الطلب' });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });

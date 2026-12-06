@@ -77,9 +77,9 @@ function logout() {
 function navigate(page) {
   currentPage = page;
   document.querySelectorAll('.sidebar-nav li').forEach(li => li.classList.remove('active'));
-  const idx = ['dashboard','fabrics','orders','customers','inventory','banners'].indexOf(page);
+  const idx = ['dashboard','fabrics','orders','customers','inventory','banners','notifications'].indexOf(page);
   if (idx >= 0) document.querySelectorAll('.sidebar-nav li')[idx]?.classList.add('active');
-  const loaders = { dashboard: loadDashboard, fabrics: loadFabrics, orders: loadOrders, customers: loadCustomers, inventory: loadInventory, banners: loadBanners };
+  const loaders = { dashboard: loadDashboard, fabrics: loadFabrics, orders: loadOrders, customers: loadCustomers, inventory: loadInventory, banners: loadBanners, notifications: loadNotifications };
   loaders[page]();
 }
 
@@ -489,4 +489,105 @@ async function deleteBanner(id) {
   if (!confirm('هل تريد حذف هذا البنر؟')) return;
   await apiFetch(`/admin/banners/${id}`, { method: 'DELETE' });
   loadBanners();
+}
+
+// --- Notifications ---
+async function loadNotifications() {
+  try {
+    const [statsRes, historyRes] = await Promise.all([
+      apiFetch('/notifications/stats'),
+      apiFetch('/notifications/history')
+    ]);
+    const stats = await statsRes.json();
+    const history = await historyRes.json();
+
+    document.getElementById('pageContent').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <h2 style="font-weight:800;margin:0">الإشعارات</h2>
+        <button class="btn btn-primary" onclick="openNotificationModal()"><i class="bi bi-send-fill"></i> إرسال إشعار</button>
+      </div>
+      <div class="row g-3 mb-4">
+        ${statCard('bi-phone-fill', stats.total, 'أجهزة مسجلة', '#DBEAFE', '#1E40AF')}
+        ${statCard('bi-android2', stats.android, 'أندرويد', '#D1FAE5', '#065F46')}
+        ${statCard('bi-apple', stats.ios, 'آيفون', '#F3E8FF', '#6B21A8')}
+      </div>
+      <div class="card-custom">
+        <div class="card-header-custom">سجل الإشعارات المرسلة</div>
+        <div style="overflow-x:auto">
+          <table class="table-custom">
+            <thead><tr><th>العنوان</th><th>النص</th><th>الهدف</th><th>وصلت</th><th>التاريخ</th></tr></thead>
+            <tbody>${history.length === 0 ? '<tr><td colspan="5" class="text-center text-muted" style="padding:30px">لا توجد إشعارات مرسلة بعد</td></tr>' :
+              history.map(n => `
+              <tr>
+                <td><strong>${escapeHtml(n.title)}</strong></td>
+                <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(n.body)}</td>
+                <td>${n.target === 'all' ? '<span class="badge bg-primary">الكل</span>' :
+                  `<span class="badge bg-info">${escapeHtml(n.target_user_name || 'مستخدم')}</span>`}</td>
+                <td><span class="badge bg-success">${n.sent_count}</span></td>
+                <td>${new Date(n.created_at).toLocaleDateString('ar')} ${new Date(n.created_at).toLocaleTimeString('ar', {hour:'2-digit',minute:'2-digit'})}</td>
+              </tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch (err) {
+    document.getElementById('pageContent').innerHTML = `
+      <h2 style="font-weight:800;margin-bottom:24px">الإشعارات</h2>
+      <div class="alert alert-warning">خدمة الإشعارات غير متاحة حالياً. تأكد من إعداد Firebase.</div>`;
+  }
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function openNotificationModal() {
+  // Load users list for targeted notifications
+  try {
+    const r = await apiFetch('/admin/customers');
+    const customers = await r.json();
+    const select = document.getElementById('notifUserId');
+    select.innerHTML = customers.map(c => `<option value="${c.id}">${c.name} - ${c.phone}</option>`).join('');
+  } catch {}
+  document.getElementById('notifTarget').value = 'all';
+  document.getElementById('notifTitle').value = '';
+  document.getElementById('notifBody').value = '';
+  document.getElementById('notifUserDiv').style.display = 'none';
+  new bootstrap.Modal(document.getElementById('notificationModal')).show();
+}
+
+function toggleNotifUser() {
+  const target = document.getElementById('notifTarget').value;
+  document.getElementById('notifUserDiv').style.display = target === 'user' ? 'block' : 'none';
+}
+
+async function sendNotification() {
+  const title = document.getElementById('notifTitle').value.trim();
+  const body = document.getElementById('notifBody').value.trim();
+  const target = document.getElementById('notifTarget').value;
+  const targetUserId = target === 'user' ? document.getElementById('notifUserId').value : null;
+
+  if (!title || !body) { alert('العنوان والنص مطلوبان'); return; }
+
+  try {
+    const payload = { title, body };
+    if (targetUserId) payload.target_user_id = parseInt(targetUserId);
+
+    const r = await apiFetch('/notifications/send', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json();
+
+    if (!r.ok) {
+      alert(data.error || 'فشل إرسال الإشعار');
+      return;
+    }
+
+    bootstrap.Modal.getInstance(document.getElementById('notificationModal')).hide();
+    alert(`تم إرسال الإشعار بنجاح!\nوصل إلى: ${data.sent} جهاز من أصل ${data.total_devices}`);
+    loadNotifications();
+  } catch (err) {
+    alert('خطأ في إرسال الإشعار');
+  }
 }

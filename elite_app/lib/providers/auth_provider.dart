@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/user.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
+import '../services/notification_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   final ApiService _api;
@@ -24,6 +25,9 @@ class AuthProvider extends ChangeNotifier {
       if (userData != null) {
         _user = User.fromJson(userData);
         notifyListeners();
+        // Init notifications and register token
+        await NotificationService.init(_api);
+        await NotificationService.registerToken();
       }
     }
   }
@@ -40,6 +44,9 @@ class AuthProvider extends ChangeNotifier {
       _user = User.fromJson(data['user']);
       _isLoading = false;
       notifyListeners();
+      // Register for push notifications
+      await NotificationService.init(_api);
+      await NotificationService.registerToken();
       return true;
     } on ApiException catch (e) {
       _error = e.message;
@@ -68,6 +75,9 @@ class AuthProvider extends ChangeNotifier {
       _user = User.fromJson(data['user']);
       _isLoading = false;
       notifyListeners();
+      // Register for push notifications
+      await NotificationService.init(_api);
+      await NotificationService.registerToken();
       return true;
     } on ApiException catch (e) {
       _error = e.message;
@@ -83,6 +93,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await NotificationService.unregisterToken();
     _user = null;
     _api.setToken(null);
     await StorageService.clear();

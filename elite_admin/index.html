@@ -61,6 +61,9 @@
         <li onclick="navigate('banners')">
           <i class="bi bi-images"></i><span>البنرات</span>
         </li>
+        <li onclick="navigate('notifications')">
+          <i class="bi bi-bell-fill"></i><span>الإشعارات</span>
+        </li>
       </ul>
       <div class="sidebar-footer">
         <button onclick="logout()" class="btn btn-outline-light btn-sm w-100">
@@ -154,6 +157,42 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
           <button type="button" class="btn btn-primary" onclick="saveBanner()">حفظ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Modal -->
+  <div class="modal fade" id="notificationModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">إرسال إشعار</h5></div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">الهدف</label>
+            <select class="form-select" id="notifTarget" onchange="toggleNotifUser()">
+              <option value="all">جميع المستخدمين</option>
+              <option value="user">مستخدم محدد</option>
+            </select>
+          </div>
+          <div class="mb-3" id="notifUserDiv" style="display:none">
+            <label class="form-label">اختر المستخدم</label>
+            <select class="form-select" id="notifUserId"></select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">عنوان الإشعار</label>
+            <input type="text" class="form-control" id="notifTitle" placeholder="مثال: عرض خاص!">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">نص الإشعار</label>
+            <textarea class="form-control" id="notifBody" rows="3" placeholder="محتوى الإشعار..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+          <button type="button" class="btn btn-primary" onclick="sendNotification()">
+            <i class="bi bi-send-fill"></i> إرسال
+          </button>
         </div>
       </div>
     </div>
