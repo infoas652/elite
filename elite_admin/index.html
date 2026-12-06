@@ -36,43 +36,26 @@
 
   <!-- Main App -->
   <div id="mainApp" style="display:none">
-    <!-- Sidebar -->
     <nav class="sidebar">
       <div class="sidebar-header">
         <div class="logo-icon-sm">E</div>
         <span class="sidebar-title">Elite</span>
       </div>
-      <ul class="sidebar-nav">
-        <li class="active" onclick="navigate('dashboard')">
-          <i class="bi bi-grid-1x2-fill"></i><span>لوحة التحكم</span>
-        </li>
-        <li onclick="navigate('fabrics')">
-          <i class="bi bi-palette-fill"></i><span>الأقمشة</span>
-        </li>
-        <li onclick="navigate('orders')">
-          <i class="bi bi-bag-fill"></i><span>الطلبات</span>
-        </li>
-        <li onclick="navigate('customers')">
-          <i class="bi bi-people-fill"></i><span>الزبائن</span>
-        </li>
-        <li onclick="navigate('inventory')">
-          <i class="bi bi-box-seam-fill"></i><span>المخزون</span>
-        </li>
-        <li onclick="navigate('banners')">
-          <i class="bi bi-images"></i><span>البنرات</span>
-        </li>
-        <li onclick="navigate('notifications')">
-          <i class="bi bi-bell-fill"></i><span>الإشعارات</span>
-        </li>
-      </ul>
+      <div class="sidebar-user">
+        <i class="bi bi-person-circle"></i>
+        <div>
+          <div id="sidebarUserName" style="font-weight:600;font-size:13px"></div>
+          <div id="sidebarUserRole" style="font-size:11px;opacity:0.7"></div>
+        </div>
+      </div>
+      <ul class="sidebar-nav" id="sidebarNav"></ul>
       <div class="sidebar-footer">
         <button onclick="logout()" class="btn btn-outline-light btn-sm w-100">
-          <i class="bi bi-box-arrow-right"></i> تسجيل الخروج
+          <i class="bi bi-box-arrow-right"></i> خروج
         </button>
       </div>
     </nav>
 
-    <!-- Content -->
     <main class="main-content">
       <div id="pageContent"></div>
     </main>
@@ -166,7 +149,7 @@
   <div class="modal fade" id="notificationModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
-        <div class="modal-header"><h5 class="modal-title">إرسال إشعار</h5></div>
+        <div class="modal-header"><h5 class="modal-title"><i class="bi bi-send-fill" style="color:var(--accent)"></i> إرسال إشعار</h5></div>
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label">الهدف</label>
@@ -190,9 +173,53 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
-          <button type="button" class="btn btn-primary" onclick="sendNotification()">
-            <i class="bi bi-send-fill"></i> إرسال
-          </button>
+          <button type="button" class="btn btn-primary" onclick="sendNotification()"><i class="bi bi-send-fill"></i> إرسال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Modal -->
+  <div class="modal fade" id="employeeModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="empModalTitle">حساب جديد</h5></div>
+        <div class="modal-body">
+          <input type="hidden" id="empId">
+          <div class="mb-3"><label class="form-label">الاسم الكامل</label><input type="text" class="form-control" id="empName"></div>
+          <div class="mb-3"><label class="form-label">اسم المستخدم</label><input type="text" class="form-control" id="empUsername"></div>
+          <div class="mb-3">
+            <label class="form-label">كلمة المرور</label>
+            <input type="password" class="form-control" id="empPassword">
+            <small id="empPassHint" class="text-muted" style="display:none">اتركها فارغة لعدم التغيير</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">نوع الحساب</label>
+            <select class="form-select" id="empRole" onchange="toggleEmpRole()">
+              <option value="employee">موظف (صلاحيات محددة)</option>
+              <option value="admin">مدير (جميع الصلاحيات)</option>
+            </select>
+          </div>
+          <div id="permissionsDiv" class="mb-3">
+            <label class="form-label">الصلاحيات</label>
+            <div class="perms-grid">
+              <label class="perm-check"><input type="checkbox" id="perm_dashboard"><span>لوحة التحكم</span></label>
+              <label class="perm-check"><input type="checkbox" id="perm_orders"><span>الطلبات</span></label>
+              <label class="perm-check"><input type="checkbox" id="perm_fabrics"><span>الأقمشة</span></label>
+              <label class="perm-check"><input type="checkbox" id="perm_inventory"><span>المخزون</span></label>
+              <label class="perm-check"><input type="checkbox" id="perm_customers"><span>الزبائن</span></label>
+              <label class="perm-check"><input type="checkbox" id="perm_banners"><span>البنرات</span></label>
+              <label class="perm-check"><input type="checkbox" id="perm_notifications"><span>الإشعارات</span></label>
+            </div>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="empActive" checked>
+            <label class="form-check-label">حساب فعال</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+          <button type="button" class="btn btn-primary" onclick="saveEmployee()">حفظ</button>
         </div>
       </div>
     </div>

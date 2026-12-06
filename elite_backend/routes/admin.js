@@ -3,18 +3,27 @@ const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
-const { adminMiddleware } = require('../middleware/auth');
+const { adminMiddleware, requirePermission, requireAdmin } = require('../middleware/auth');
 
-// Admin login
+// Admin/employee login
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body;
-    const [rows] = await pool.query('SELECT * FROM admins WHERE username = ?', [username]);
+    const [rows] = await pool.query('SELECT * FROM admins WHERE username = ? AND is_active = TRUE', [username]);
     if (rows.length === 0) return res.status(401).json({ error: 'بيانات غير صحيحة' });
     const valid = await bcrypt.compare(password, rows[0].password_hash);
     if (!valid) return res.status(401).json({ error: 'بيانات غير صحيحة' });
-    const token = jwt.sign({ id: rows[0].id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token, admin: { id: rows[0].id, name: rows[0].name } });
+
+    const perms = rows[0].role === 'admin' ? null : (typeof rows[0].permissions === 'string' ? JSON.parse(rows[0].permissions) : rows[0].permissions);
+    const token = jwt.sign(
+      { id: rows[0].id, role: rows[0].role, permissions: perms },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    res.json({
+      token,
+      user: { id: rows[0].id, name: rows[0].name, role: rows[0].role, permissions: perms }
+    });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
   }
@@ -27,15 +36,105 @@ router.post('/setup', async (req, res) => {
     if (existing[0].count > 0) return res.status(403).json({ error: 'تم إعداد المدير مسبقاً' });
     const { username, password, name } = req.body;
     const hash = await bcrypt.hash(password, 10);
-    await pool.query('INSERT INTO admins (username, password_hash, name) VALUES (?, ?, ?)', [username, hash, name]);
+    await pool.query(
+      'INSERT INTO admins (username, password_hash, name, role) VALUES (?, ?, ?, ?)',
+      [username, hash, name, 'admin']
+    );
     res.status(201).json({ message: 'تم إنشاء حساب المدير' });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
   }
 });
 
-// Dashboard stats
-router.get('/dashboard', adminMiddleware, async (req, res) => {
+// Get current user info
+router.get('/me', adminMiddleware, async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT id, username, name, role, permissions FROM admins WHERE id = ?', [req.admin.id]);
+    if (rows.length === 0) return res.status(404).json({ error: 'مستخدم غير موجود' });
+    const u = rows[0];
+    u.permissions = u.role === 'admin' ? null : (typeof u.permissions === 'string' ? JSON.parse(u.permissions) : u.permissions);
+    res.json(u);
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+// ========== Employees CRUD (admin only) ==========
+
+router.get('/employees', adminMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT id, username, name, role, permissions, is_active, created_at FROM admins ORDER BY created_at DESC'
+    );
+    rows.forEach(r => {
+      if (typeof r.permissions === 'string') r.permissions = JSON.parse(r.permissions);
+    });
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.post('/employees', adminMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const { username, password, name, role, permissions } = req.body;
+    if (!username || !password || !name) {
+      return res.status(400).json({ error: 'جميع الحقول مطلوبة' });
+    }
+    const [existing] = await pool.query('SELECT id FROM admins WHERE username = ?', [username]);
+    if (existing.length > 0) return res.status(400).json({ error: 'اسم المستخدم موجود مسبقاً' });
+
+    const hash = await bcrypt.hash(password, 10);
+    const userRole = role === 'admin' ? 'admin' : 'employee';
+    const perms = userRole === 'admin' ? null : JSON.stringify(permissions || []);
+
+    const [result] = await pool.query(
+      'INSERT INTO admins (username, password_hash, name, role, permissions) VALUES (?, ?, ?, ?, ?)',
+      [username, hash, name, userRole, perms]
+    );
+    res.status(201).json({ id: result.insertId, message: 'تم إنشاء الحساب' });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.put('/employees/:id', adminMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const { name, role, permissions, is_active, password } = req.body;
+    const userRole = role === 'admin' ? 'admin' : 'employee';
+    const perms = userRole === 'admin' ? null : JSON.stringify(permissions || []);
+
+    let sql = 'UPDATE admins SET name=?, role=?, permissions=?, is_active=? WHERE id=?';
+    let params = [name, userRole, perms, is_active !== false, req.params.id];
+
+    if (password) {
+      const hash = await bcrypt.hash(password, 10);
+      sql = 'UPDATE admins SET name=?, role=?, permissions=?, is_active=?, password_hash=? WHERE id=?';
+      params = [name, userRole, perms, is_active !== false, hash, req.params.id];
+    }
+
+    await pool.query(sql, params);
+    res.json({ message: 'تم التحديث' });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.delete('/employees/:id', adminMiddleware, requireAdmin, async (req, res) => {
+  try {
+    if (req.params.id == req.admin.id) {
+      return res.status(400).json({ error: 'لا يمكنك حذف حسابك' });
+    }
+    await pool.query('UPDATE admins SET is_active = FALSE WHERE id = ?', [req.params.id]);
+    res.json({ message: 'تم التعطيل' });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+// ========== Dashboard ==========
+
+router.get('/dashboard', adminMiddleware, requirePermission('dashboard'), async (req, res) => {
   try {
     const [[{ totalOrders }]] = await pool.query('SELECT COUNT(*) AS totalOrders FROM orders');
     const [[{ pendingOrders }]] = await pool.query("SELECT COUNT(*) AS pendingOrders FROM orders WHERE status = 'pending'");
@@ -47,17 +146,15 @@ router.get('/dashboard', adminMiddleware, async (req, res) => {
        FROM orders o JOIN users u ON u.id = o.user_id
        ORDER BY o.created_at DESC LIMIT 10`
     );
-    const [statusCounts] = await pool.query(
-      'SELECT status, COUNT(*) AS count FROM orders GROUP BY status'
-    );
-    res.json({ totalOrders, pendingOrders, totalCustomers, totalFabrics, totalColors, recentOrders, statusCounts });
+    res.json({ totalOrders, pendingOrders, totalCustomers, totalFabrics, totalColors, recentOrders });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
   }
 });
 
-// CRUD Fabrics
-router.get('/fabrics', adminMiddleware, async (req, res) => {
+// ========== Fabrics ==========
+
+router.get('/fabrics', adminMiddleware, requirePermission('fabrics'), async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM fabrics ORDER BY created_at DESC');
     res.json(rows);
@@ -66,7 +163,7 @@ router.get('/fabrics', adminMiddleware, async (req, res) => {
   }
 });
 
-router.post('/fabrics', adminMiddleware, async (req, res) => {
+router.post('/fabrics', adminMiddleware, requirePermission('fabrics'), async (req, res) => {
   try {
     const { name, name_ar, description_ar, category, image_url } = req.body;
     const [result] = await pool.query(
@@ -79,7 +176,7 @@ router.post('/fabrics', adminMiddleware, async (req, res) => {
   }
 });
 
-router.put('/fabrics/:id', adminMiddleware, async (req, res) => {
+router.put('/fabrics/:id', adminMiddleware, requirePermission('fabrics'), async (req, res) => {
   try {
     const { name, name_ar, description_ar, category, image_url, is_active } = req.body;
     await pool.query(
@@ -92,7 +189,7 @@ router.put('/fabrics/:id', adminMiddleware, async (req, res) => {
   }
 });
 
-router.delete('/fabrics/:id', adminMiddleware, async (req, res) => {
+router.delete('/fabrics/:id', adminMiddleware, requirePermission('fabrics'), async (req, res) => {
   try {
     await pool.query('UPDATE fabrics SET is_active = FALSE WHERE id = ?', [req.params.id]);
     res.json({ message: 'تم الحذف' });
@@ -101,8 +198,9 @@ router.delete('/fabrics/:id', adminMiddleware, async (req, res) => {
   }
 });
 
-// CRUD Fabric Colors
-router.get('/fabrics/:fabricId/colors', adminMiddleware, async (req, res) => {
+// ========== Fabric Colors ==========
+
+router.get('/fabrics/:fabricId/colors', adminMiddleware, requirePermission('fabrics', 'inventory'), async (req, res) => {
   try {
     const [rows] = await pool.query(
       'SELECT * FROM fabric_colors WHERE fabric_id = ? ORDER BY CAST(code AS UNSIGNED)',
@@ -114,7 +212,7 @@ router.get('/fabrics/:fabricId/colors', adminMiddleware, async (req, res) => {
   }
 });
 
-router.post('/colors', adminMiddleware, async (req, res) => {
+router.post('/colors', adminMiddleware, requirePermission('fabrics'), async (req, res) => {
   try {
     const { fabric_id, name_ar, code, hex_color, image_url, stock_meters, min_order_meters } = req.body;
     const [result] = await pool.query(
@@ -127,7 +225,7 @@ router.post('/colors', adminMiddleware, async (req, res) => {
   }
 });
 
-router.put('/colors/:id', adminMiddleware, async (req, res) => {
+router.put('/colors/:id', adminMiddleware, requirePermission('fabrics', 'inventory'), async (req, res) => {
   try {
     const { name_ar, code, hex_color, image_url, stock_meters, min_order_meters, is_active } = req.body;
     await pool.query(
@@ -140,7 +238,7 @@ router.put('/colors/:id', adminMiddleware, async (req, res) => {
   }
 });
 
-router.delete('/colors/:id', adminMiddleware, async (req, res) => {
+router.delete('/colors/:id', adminMiddleware, requirePermission('fabrics'), async (req, res) => {
   try {
     await pool.query('UPDATE fabric_colors SET is_active = FALSE WHERE id = ?', [req.params.id]);
     res.json({ message: 'تم الحذف' });
@@ -149,8 +247,9 @@ router.delete('/colors/:id', adminMiddleware, async (req, res) => {
   }
 });
 
-// Orders management
-router.get('/orders', adminMiddleware, async (req, res) => {
+// ========== Orders ==========
+
+router.get('/orders', adminMiddleware, requirePermission('orders'), async (req, res) => {
   try {
     const { status } = req.query;
     let sql = `SELECT o.*, u.name AS customer_name, u.phone AS customer_phone, u.address AS customer_address
@@ -165,7 +264,7 @@ router.get('/orders', adminMiddleware, async (req, res) => {
   }
 });
 
-router.get('/orders/:id', adminMiddleware, async (req, res) => {
+router.get('/orders/:id', adminMiddleware, requirePermission('orders'), async (req, res) => {
   try {
     const [orders] = await pool.query(
       `SELECT o.*, u.name AS customer_name, u.phone AS customer_phone, u.address AS customer_address
@@ -187,7 +286,7 @@ router.get('/orders/:id', adminMiddleware, async (req, res) => {
   }
 });
 
-router.put('/orders/:id/status', adminMiddleware, async (req, res) => {
+router.put('/orders/:id/status', adminMiddleware, requirePermission('orders'), async (req, res) => {
   try {
     const { status } = req.body;
     const validStatuses = ['pending', 'accepted', 'cutting', 'delivering', 'delivered'];
@@ -196,7 +295,6 @@ router.put('/orders/:id/status', adminMiddleware, async (req, res) => {
     }
     await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, req.params.id]);
 
-    // Auto-notify customer about order status change
     const statusAr = {
       pending: 'بالانتظار', accepted: 'تم القبول',
       cutting: 'قيد القص', delivering: 'قيد التوصيل', delivered: 'وصلت'
@@ -225,8 +323,9 @@ router.put('/orders/:id/status', adminMiddleware, async (req, res) => {
   }
 });
 
-// Customers
-router.get('/customers', adminMiddleware, async (req, res) => {
+// ========== Customers ==========
+
+router.get('/customers', adminMiddleware, requirePermission('customers', 'notifications'), async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT u.*, COUNT(o.id) AS order_count
@@ -239,8 +338,9 @@ router.get('/customers', adminMiddleware, async (req, res) => {
   }
 });
 
-// Inventory summary
-router.get('/inventory', adminMiddleware, async (req, res) => {
+// ========== Inventory ==========
+
+router.get('/inventory', adminMiddleware, requirePermission('inventory'), async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT fc.*, f.name_ar AS fabric_name
@@ -255,8 +355,19 @@ router.get('/inventory', adminMiddleware, async (req, res) => {
   }
 });
 
-// Banners CRUD
-router.get('/banners', adminMiddleware, async (req, res) => {
+router.put('/inventory/:id', adminMiddleware, requirePermission('inventory'), async (req, res) => {
+  try {
+    const { stock_meters } = req.body;
+    await pool.query('UPDATE fabric_colors SET stock_meters = ? WHERE id = ?', [stock_meters, req.params.id]);
+    res.json({ message: 'تم تحديث المخزون' });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+// ========== Banners ==========
+
+router.get('/banners', adminMiddleware, requirePermission('banners'), async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM banners ORDER BY sort_order ASC, created_at DESC');
     res.json(rows);
@@ -265,7 +376,7 @@ router.get('/banners', adminMiddleware, async (req, res) => {
   }
 });
 
-router.post('/banners', adminMiddleware, async (req, res) => {
+router.post('/banners', adminMiddleware, requirePermission('banners'), async (req, res) => {
   try {
     const { title, image_url, link_url, sort_order } = req.body;
     const [result] = await pool.query(
@@ -278,7 +389,7 @@ router.post('/banners', adminMiddleware, async (req, res) => {
   }
 });
 
-router.put('/banners/:id', adminMiddleware, async (req, res) => {
+router.put('/banners/:id', adminMiddleware, requirePermission('banners'), async (req, res) => {
   try {
     const { title, image_url, link_url, sort_order, is_active } = req.body;
     await pool.query(
@@ -291,7 +402,7 @@ router.put('/banners/:id', adminMiddleware, async (req, res) => {
   }
 });
 
-router.delete('/banners/:id', adminMiddleware, async (req, res) => {
+router.delete('/banners/:id', adminMiddleware, requirePermission('banners'), async (req, res) => {
   try {
     await pool.query('DELETE FROM banners WHERE id = ?', [req.params.id]);
     res.json({ message: 'تم الحذف' });

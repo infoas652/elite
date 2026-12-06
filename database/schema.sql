@@ -108,18 +108,23 @@ CREATE TABLE notifications (
     FOREIGN KEY (target_user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Admin users
+-- Admin/employee users with role-based permissions
 CREATE TABLE admins (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     name VARCHAR(100) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    role ENUM('admin','employee') DEFAULT 'employee',
+    permissions JSON,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- Seed data: default admin (password: admin123)
-INSERT INTO admins (username, password_hash, name) VALUES
-('admin', '$2b$10$YourHashHere', 'مدير النظام');
+-- Permissions JSON example:
+-- Admin: null (has all permissions)
+-- Employee: ["orders","inventory"] (only orders and inventory access)
+-- Available permissions: dashboard, orders, fabrics, inventory, banners, customers, notifications, employees
 
 -- Seed: sample fabric
 INSERT INTO fabrics (name, name_ar, description_ar, category) VALUES
