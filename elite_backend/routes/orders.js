@@ -8,7 +8,7 @@ router.post('/', authMiddleware, async (req, res) => {
   try {
     const { items, notes } = req.body;
     if (!items || items.length === 0) {
-      return res.status(400).json({ error: 'السلة فارغة' });
+      return res.status(400).json({ error: 'لا توجد عناصر في الطلب' });
     }
     await conn.beginTransaction();
 

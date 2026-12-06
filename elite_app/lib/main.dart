@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'config/theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/fabric_provider.dart';
-import 'providers/cart_provider.dart';
 import 'providers/order_provider.dart';
 import 'services/api_service.dart';
 import 'screens/splash_screen.dart';
@@ -11,7 +10,6 @@ import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/fabric_detail_screen.dart';
-import 'screens/cart_screen.dart';
 import 'screens/orders_screen.dart';
 import 'screens/order_detail_screen.dart';
 import 'screens/profile_screen.dart';
@@ -31,7 +29,6 @@ class EliteApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider(apiService)),
         ChangeNotifierProvider(create: (_) => FabricProvider(apiService)),
-        ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => OrderProvider(apiService)),
       ],
       child: MaterialApp(
@@ -49,7 +46,6 @@ class EliteApp extends StatelessWidget {
           '/login': (_) => const LoginScreen(),
           '/register': (_) => const RegisterScreen(),
           '/home': (_) => const HomeScreen(),
-          '/cart': (_) => const CartScreen(),
           '/orders': (_) => const OrdersScreen(),
           '/profile': (_) => const ProfileScreen(),
         },

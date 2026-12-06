@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../providers/fabric_provider.dart';
-import '../providers/cart_provider.dart';
 import '../widgets/fabric_card.dart';
 import '../widgets/category_filter.dart';
 import '../widgets/banner_slider.dart';
@@ -106,27 +105,10 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: [
-          // Cart icon
-          Consumer<CartProvider>(
-            builder: (context, cart, _) => Stack(
-              children: [
-                IconButton(
-                  onPressed: () => Navigator.pushNamed(context, '/cart'),
-                  icon: const Icon(Icons.shopping_cart_outlined, color: EliteTheme.primary, size: 28),
-                ),
-                if (cart.itemCount > 0)
-                  Positioned(
-                    left: 4, top: 4,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(color: EliteTheme.accent, shape: BoxShape.circle),
-                      child: Text('${cart.itemCount}', style: const TextStyle(
-                        color: EliteTheme.primaryDark, fontSize: 11, fontWeight: FontWeight.w700,
-                      )),
-                    ),
-                  ),
-              ],
-            ),
+          // Orders icon
+          IconButton(
+            onPressed: () => Navigator.pushNamed(context, '/orders'),
+            icon: const Icon(Icons.receipt_long_outlined, color: EliteTheme.primary, size: 28),
           ),
           const Spacer(),
           // Brand

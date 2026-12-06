@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../models/fabric_color.dart';
-import '../models/cart_item.dart';
 import '../providers/fabric_provider.dart';
-import '../providers/cart_provider.dart';
+import '../providers/order_provider.dart';
 import '../providers/auth_provider.dart';
 
 class FabricDetailScreen extends StatefulWidget {
@@ -58,7 +57,7 @@ class _FabricDetailScreenState extends State<FabricDetailScreen> {
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Text('تسجيل الدخول مطلوب', textAlign: TextAlign.center),
-          content: const Text('يجب تسجيل الدخول لإضافة المنتجات إلى السلة', textAlign: TextAlign.center),
+          content: const Text('يجب تسجيل الدخول لتقديم طلب', textAlign: TextAlign.center),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
             ElevatedButton(
@@ -140,35 +139,30 @@ class _FabricDetailScreenState extends State<FabricDetailScreen> {
               ),
               const SizedBox(height: 8),
               Text('الحد الأدنى: ${color.minOrderMeters} م', style: const TextStyle(color: EliteTheme.textMuted, fontSize: 12)),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: EliteTheme.background,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('عدد الأمتار', style: TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${meters.toStringAsFixed(1)} م',
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: EliteTheme.primary)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    final cart = Provider.of<CartProvider>(context, listen: false);
-                    cart.addItem(CartItem(
-                      fabricColorId: color.id,
-                      colorName: color.nameAr,
-                      colorCode: color.code,
-                      imageUrl: color.imageUrl,
-                      fabricName: widget.fabricName,
-                      meters: meters,
-                    ));
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('تمت إضافة ${color.nameAr} إلى السلة'),
-                        backgroundColor: EliteTheme.success,
-                        action: SnackBarAction(
-                          label: 'السلة',
-                          textColor: Colors.white,
-                          onPressed: () => Navigator.pushNamed(context, '/cart'),
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.add_shopping_cart),
-                  label: const Text('أضف إلى السلة'),
+                  onPressed: () => _placeDirectOrder(ctx, color, meters),
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text('اطلب الآن', style: TextStyle(fontSize: 16)),
+                  style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
                 ),
               ),
             ],
@@ -176,6 +170,68 @@ class _FabricDetailScreenState extends State<FabricDetailScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _placeDirectOrder(BuildContext sheetContext, FabricColor color, double meters) async {
+    Navigator.pop(sheetContext);
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator(color: EliteTheme.primary)),
+    );
+
+    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+    final items = [{'fabric_color_id': color.id, 'meters': meters}];
+    final orderId = await orderProvider.placeOrder(items);
+
+    Navigator.pop(context);
+
+    if (orderId != null) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.check_circle, color: EliteTheme.success, size: 64),
+              const SizedBox(height: 16),
+              const Text('تم إرسال طلبك بنجاح!', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text('رقم الطلب: $orderId', style: const TextStyle(color: EliteTheme.textMuted)),
+              const SizedBox(height: 8),
+              Text('${color.nameAr} - ${meters.toStringAsFixed(1)} متر',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.pushNamed(context, '/orders');
+                  },
+                  child: const Text('تتبع الطلب'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('متابعة التصفح'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(orderProvider.error ?? 'حدث خطأ في إرسال الطلب'),
+          backgroundColor: EliteTheme.danger,
+        ),
+      );
+    }
   }
 
   Widget _roundButton(IconData icon, VoidCallback onPressed) {
@@ -196,27 +252,6 @@ class _FabricDetailScreenState extends State<FabricDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.fabricName),
-        actions: [
-          Consumer<CartProvider>(
-            builder: (context, cart, _) => Stack(
-              children: [
-                IconButton(
-                  onPressed: () => Navigator.pushNamed(context, '/cart'),
-                  icon: const Icon(Icons.shopping_cart_outlined),
-                ),
-                if (cart.itemCount > 0)
-                  Positioned(
-                    left: 8, top: 8,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(color: EliteTheme.accent, shape: BoxShape.circle),
-                      child: Text('${cart.itemCount}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: EliteTheme.primaryDark)),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
       ),
       body: Column(
         children: [
