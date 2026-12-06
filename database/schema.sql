@@ -71,6 +71,18 @@ CREATE TABLE order_items (
     FOREIGN KEY (fabric_color_id) REFERENCES fabric_colors(id)
 ) ENGINE=InnoDB;
 
+-- Home banners (managed from admin panel)
+CREATE TABLE banners (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(200),
+    image_url VARCHAR(500) NOT NULL,
+    link_url VARCHAR(500),
+    sort_order INT DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
 -- Admin users
 CREATE TABLE admins (
     id INT AUTO_INCREMENT PRIMARY KEY,

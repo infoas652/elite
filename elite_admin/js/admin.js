@@ -77,10 +77,9 @@ function logout() {
 function navigate(page) {
   currentPage = page;
   document.querySelectorAll('.sidebar-nav li').forEach(li => li.classList.remove('active'));
-  const idx = ['dashboard','fabrics','orders','customers','inventory'].indexOf(page);
-  if (idx >= 0) document.querySelectorAll('.sidebar-nav li')[idx].classList.add('active');
-
-  const loaders = { dashboard: loadDashboard, fabrics: loadFabrics, orders: loadOrders, customers: loadCustomers, inventory: loadInventory };
+  const idx = ['dashboard','fabrics','orders','customers','inventory','banners'].indexOf(page);
+  if (idx >= 0) document.querySelectorAll('.sidebar-nav li')[idx]?.classList.add('active');
+  const loaders = { dashboard: loadDashboard, fabrics: loadFabrics, orders: loadOrders, customers: loadCustomers, inventory: loadInventory, banners: loadBanners };
   loaders[page]();
 }
 
@@ -395,4 +394,99 @@ async function loadInventory() {
         </table>
       </div></div>`;
   } catch {}
+}
+
+// --- Banners ---
+let bannersList = [];
+async function loadBanners() {
+  try {
+    const r = await apiFetch('/admin/banners');
+    bannersList = await r.json();
+    document.getElementById('pageContent').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <h2 style="font-weight:800;margin:0">البنرات</h2>
+        <button class="btn btn-primary" onclick="openBannerModal()"><i class="bi bi-plus-lg"></i> إضافة بنر</button>
+      </div>
+      <div class="row g-3">${bannersList.map(b => `
+        <div class="col-12 col-md-6">
+          <div class="card-custom" style="padding:0;overflow:hidden">
+            <img src="${b.image_url}" style="width:100%;height:180px;object-fit:cover">
+            <div style="padding:14px;display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-weight:700">${b.title || 'بدون عنوان'}</div>
+                <div class="text-muted" style="font-size:13px">الترتيب: ${b.sort_order} | ${b.is_active ? '<span class="text-success">فعال</span>' : '<span class="text-danger">معطل</span>'}</div>
+              </div>
+              <div class="d-flex gap-1">
+                <button class="btn btn-sm btn-outline-primary" onclick="editBanner(${b.id})"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm ${b.is_active ? 'btn-outline-warning' : 'btn-outline-success'}" onclick="toggleBanner(${b.id},${!b.is_active})">
+                  <i class="bi ${b.is_active ? 'bi-eye-slash' : 'bi-eye'}"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteBanner(${b.id})"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>`).join('')}</div>
+      ${bannersList.length === 0 ? '<div class="text-center text-muted mt-4"><i class="bi bi-images" style="font-size:48px"></i><p class="mt-2">لا توجد بنرات، أضف بنر جديد</p></div>' : ''}`;
+  } catch {}
+}
+
+function openBannerModal(banner) {
+  document.getElementById('bannerId').value = banner ? banner.id : '';
+  document.getElementById('bannerTitle').value = banner ? (banner.title || '') : '';
+  document.getElementById('bannerSort').value = banner ? banner.sort_order : 0;
+  if (banner && banner.image_url) {
+    document.getElementById('bannerPreview').style.display = 'block';
+    document.getElementById('bannerPreviewImg').src = banner.image_url;
+  } else {
+    document.getElementById('bannerPreview').style.display = 'none';
+  }
+  document.getElementById('bannerImage').value = '';
+  document.getElementById('bannerModalTitle').textContent = banner ? 'تعديل بنر' : 'إضافة بنر';
+  new bootstrap.Modal(document.getElementById('bannerModal')).show();
+}
+
+function editBanner(id) {
+  const b = bannersList.find(x => x.id === id);
+  if (b) openBannerModal(b);
+}
+
+async function saveBanner() {
+  const id = document.getElementById('bannerId').value;
+  let imageUrl = null;
+  const fileInput = document.getElementById('bannerImage');
+  if (fileInput.files.length > 0) {
+    const fd = new FormData(); fd.append('image', fileInput.files[0]);
+    const ur = await apiFetch('/upload', { method: 'POST', body: fd });
+    const ud = await ur.json(); imageUrl = ud.url;
+  }
+  if (!id && !imageUrl) { alert('يجب رفع صورة للبنر'); return; }
+  const body = {
+    title: document.getElementById('bannerTitle').value || null,
+    image_url: imageUrl || (id ? bannersList.find(x => x.id == id)?.image_url : null),
+    sort_order: parseInt(document.getElementById('bannerSort').value) || 0,
+    is_active: true
+  };
+  if (id) {
+    await apiFetch(`/admin/banners/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+  } else {
+    await apiFetch('/admin/banners', { method: 'POST', body: JSON.stringify(body) });
+  }
+  bootstrap.Modal.getInstance(document.getElementById('bannerModal')).hide();
+  loadBanners();
+}
+
+async function toggleBanner(id, active) {
+  const b = bannersList.find(x => x.id === id);
+  if (!b) return;
+  await apiFetch(`/admin/banners/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ ...b, is_active: active })
+  });
+  loadBanners();
+}
+
+async function deleteBanner(id) {
+  if (!confirm('هل تريد حذف هذا البنر؟')) return;
+  await apiFetch(`/admin/banners/${id}`, { method: 'DELETE' });
+  loadBanners();
 }

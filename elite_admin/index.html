@@ -58,6 +58,9 @@
         <li onclick="navigate('inventory')">
           <i class="bi bi-box-seam-fill"></i><span>المخزون</span>
         </li>
+        <li onclick="navigate('banners')">
+          <i class="bi bi-images"></i><span>البنرات</span>
+        </li>
       </ul>
       <div class="sidebar-footer">
         <button onclick="logout()" class="btn btn-outline-light btn-sm w-100">
@@ -132,6 +135,25 @@
         <div class="modal-body" id="orderModalBody"></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="bannerModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="bannerModalTitle">إضافة بنر</h5></div>
+        <div class="modal-body">
+          <input type="hidden" id="bannerId">
+          <div class="mb-3"><label class="form-label">العنوان (اختياري)</label><input type="text" class="form-control" id="bannerTitle"></div>
+          <div class="mb-3"><label class="form-label">صورة البنر</label><input type="file" class="form-control" id="bannerImage" accept="image/*"></div>
+          <div id="bannerPreview" style="display:none;margin-bottom:12px"><img id="bannerPreviewImg" style="width:100%;border-radius:12px"></div>
+          <div class="mb-3"><label class="form-label">الترتيب</label><input type="number" class="form-control" id="bannerSort" value="0"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+          <button type="button" class="btn btn-primary" onclick="saveBanner()">حفظ</button>
         </div>
       </div>
     </div>

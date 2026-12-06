@@ -231,4 +231,49 @@ router.get('/inventory', adminMiddleware, async (req, res) => {
   }
 });
 
+// Banners CRUD
+router.get('/banners', adminMiddleware, async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM banners ORDER BY sort_order ASC, created_at DESC');
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.post('/banners', adminMiddleware, async (req, res) => {
+  try {
+    const { title, image_url, link_url, sort_order } = req.body;
+    const [result] = await pool.query(
+      'INSERT INTO banners (title, image_url, link_url, sort_order) VALUES (?, ?, ?, ?)',
+      [title || null, image_url, link_url || null, sort_order || 0]
+    );
+    res.status(201).json({ id: result.insertId });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.put('/banners/:id', adminMiddleware, async (req, res) => {
+  try {
+    const { title, image_url, link_url, sort_order, is_active } = req.body;
+    await pool.query(
+      'UPDATE banners SET title=?, image_url=?, link_url=?, sort_order=?, is_active=? WHERE id=?',
+      [title, image_url, link_url, sort_order || 0, is_active, req.params.id]
+    );
+    res.json({ message: 'تم التحديث' });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.delete('/banners/:id', adminMiddleware, async (req, res) => {
+  try {
+    await pool.query('DELETE FROM banners WHERE id = ?', [req.params.id]);
+    res.json({ message: 'تم الحذف' });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
 module.exports = router;

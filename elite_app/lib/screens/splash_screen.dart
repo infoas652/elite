@@ -66,11 +66,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 100,
-                      height: 100,
+                      width: 140,
+                      height: 140,
                       decoration: BoxDecoration(
-                        color: EliteTheme.accent,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(28),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.3),
@@ -79,16 +78,29 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                           ),
                         ],
                       ),
-                      child: const Center(
-                        child: Text('E', style: TextStyle(
-                          fontSize: 48, fontWeight: FontWeight.w800,
-                          color: EliteTheme.primaryDark,
-                        )),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(28),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            decoration: BoxDecoration(
+                              color: EliteTheme.accent,
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                            child: const Center(
+                              child: Text('E', style: TextStyle(
+                                fontSize: 64, fontWeight: FontWeight.w800,
+                                color: EliteTheme.primaryDark,
+                              )),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 28),
                     const Text('Elite', style: TextStyle(
-                      fontSize: 36, fontWeight: FontWeight.w800,
+                      fontSize: 40, fontWeight: FontWeight.w800,
                       color: Colors.white, letterSpacing: 4,
                     )),
                     const SizedBox(height: 8),

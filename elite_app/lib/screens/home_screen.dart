@@ -5,6 +5,7 @@ import '../providers/fabric_provider.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/fabric_card.dart';
 import '../widgets/category_filter.dart';
+import '../widgets/banner_slider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,7 +22,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<FabricProvider>(context, listen: false).loadFabrics();
+      final provider = Provider.of<FabricProvider>(context, listen: false);
+      provider.loadFabrics();
+      provider.loadBanners();
     });
   }
 
@@ -65,6 +68,10 @@ class _HomeScreenState extends State<HomeScreen> {
       slivers: [
         SliverToBoxAdapter(child: _buildHeader()),
         SliverToBoxAdapter(child: _buildSearchBar()),
+        const SliverToBoxAdapter(child: Padding(
+          padding: EdgeInsets.only(top: 16),
+          child: BannerSlider(),
+        )),
         SliverToBoxAdapter(child: const CategoryFilter()),
         SliverPadding(
           padding: const EdgeInsets.all(16),
@@ -135,10 +142,26 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(width: 8),
-          // Menu
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.menu, color: EliteTheme.primary, size: 28),
+          // Logo
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset(
+              'assets/images/logo.png',
+              width: 44, height: 44,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                width: 44, height: 44,
+                decoration: BoxDecoration(
+                  color: EliteTheme.primary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Center(
+                  child: Text('E', style: TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.w800, color: EliteTheme.accent,
+                  )),
+                ),
+              ),
+            ),
           ),
         ],
       ),

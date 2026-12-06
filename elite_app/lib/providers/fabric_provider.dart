@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../models/fabric.dart';
 import '../models/fabric_color.dart';
+import '../models/banner.dart';
 import '../services/api_service.dart';
 
 class FabricProvider extends ChangeNotifier {
   final ApiService _api;
   List<Fabric> _fabrics = [];
+  List<HomeBanner> _banners = [];
   Map<int, List<FabricColor>> _colorsCache = {};
   bool _isLoading = false;
   String? _error;
@@ -15,9 +17,18 @@ class FabricProvider extends ChangeNotifier {
   FabricProvider(this._api);
 
   List<Fabric> get fabrics => _fabrics;
+  List<HomeBanner> get banners => _banners;
   bool get isLoading => _isLoading;
   String? get error => _error;
   String get selectedCategory => _selectedCategory;
+
+  Future<void> loadBanners() async {
+    try {
+      final list = await _api.getList('/banners');
+      _banners = list.map((e) => HomeBanner.fromJson(e)).toList();
+      notifyListeners();
+    } catch (_) {}
+  }
 
   void setCategory(String category) {
     _selectedCategory = category;
