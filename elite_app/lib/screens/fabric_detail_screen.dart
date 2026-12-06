@@ -80,7 +80,9 @@ class _FabricDetailScreenState extends State<FabricDetailScreen> {
       return;
     }
 
-    double meters = color.minOrderMeters;
+    final metersController = TextEditingController(text: color.minOrderMeters.toStringAsFixed(1));
+    String? metersError;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -121,45 +123,74 @@ class _FabricDetailScreenState extends State<FabricDetailScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-              const Text('كم متر تحتاج؟', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              const Text('أدخل عدد الأمتار المطلوبة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
               Row(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _roundButton(Icons.remove, () {
-                    if (meters > color.minOrderMeters) {
-                      setSheetState(() => meters -= 0.5);
-                    }
-                  }),
-                  const SizedBox(width: 24),
-                  Text('${meters.toStringAsFixed(1)} م', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
-                  const SizedBox(width: 24),
-                  _roundButton(Icons.add, () => setSheetState(() => meters += 0.5)),
+                  Expanded(
+                    child: TextField(
+                      controller: metersController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: EliteTheme.primary),
+                      decoration: InputDecoration(
+                        errorText: metersError,
+                        hintText: '0.0',
+                        filled: true,
+                        fillColor: EliteTheme.background,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: EliteTheme.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: EliteTheme.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: EliteTheme.primary, width: 2),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                      ),
+                      onChanged: (_) {
+                        if (metersError != null) {
+                          setSheetState(() => metersError = null);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                    decoration: BoxDecoration(
+                      color: EliteTheme.primary,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Text('متر', style: TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white,
+                    )),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
-              Text('الحد الأدنى: ${color.minOrderMeters} م', style: const TextStyle(color: EliteTheme.textMuted, fontSize: 12)),
+              Text('الحد الأدنى: ${color.minOrderMeters} متر', style: const TextStyle(color: EliteTheme.textMuted, fontSize: 13)),
               const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: EliteTheme.background,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('عدد الأمتار', style: TextStyle(fontWeight: FontWeight.w600)),
-                    Text('${meters.toStringAsFixed(1)} م',
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: EliteTheme.primary)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => _placeDirectOrder(ctx, color, meters),
+                  onPressed: () {
+                    final text = metersController.text.trim();
+                    final parsed = double.tryParse(text);
+                    if (parsed == null || parsed <= 0) {
+                      setSheetState(() => metersError = 'أدخل رقم صحيح');
+                      return;
+                    }
+                    if (parsed < color.minOrderMeters) {
+                      setSheetState(() => metersError = 'الحد الأدنى ${color.minOrderMeters} متر');
+                      return;
+                    }
+                    _placeDirectOrder(ctx, color, parsed);
+                  },
                   icon: const Icon(Icons.check_circle_outline),
                   label: const Text('اطلب الآن', style: TextStyle(fontSize: 16)),
                   style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
@@ -169,7 +200,7 @@ class _FabricDetailScreenState extends State<FabricDetailScreen> {
           ),
         ),
       ),
-    );
+    ).whenComplete(() => metersController.dispose());
   }
 
   Future<void> _placeDirectOrder(BuildContext sheetContext, FabricColor color, double meters) async {
@@ -232,19 +263,6 @@ class _FabricDetailScreenState extends State<FabricDetailScreen> {
         ),
       );
     }
-  }
-
-  Widget _roundButton(IconData icon, VoidCallback onPressed) {
-    return Container(
-      decoration: BoxDecoration(
-        color: EliteTheme.primary,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: IconButton(
-        onPressed: onPressed,
-        icon: Icon(icon, color: Colors.white),
-      ),
-    );
   }
 
   @override
