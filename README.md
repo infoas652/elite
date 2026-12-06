@@ -1,136 +1,215 @@
 # Elite Fabrics - تطبيق الأقمشة الفاخرة
 
-## Project Structure
+تطبيق متكامل لإدارة وطلب الأقمشة. يتضمن تطبيق موبايل (Flutter)، خادم API (Node.js)، ولوحة تحكم ويب.
 
-```
-elite/
-├── database/            # MySQL schema and seed data
-│   └── schema.sql
-├── elite_backend/       # Node.js + Express API
-│   ├── server.js        # Entry point
-│   ├── db.js            # MySQL connection pool
-│   ├── setup.js         # Database initializer
-│   ├── routes/          # API endpoints
-│   │   ├── auth.js      # Customer auth (register/login)
-│   │   ├── fabrics.js   # Fabric & color catalog
-│   │   ├── orders.js    # Customer orders
-│   │   ├── admin.js     # Admin panel API
-│   │   └── upload.js    # Image upload
-│   └── middleware/
-│       └── auth.js      # JWT auth middleware
-├── elite_app/           # Flutter mobile app (Android + iOS)
-│   ├── pubspec.yaml
-│   └── lib/
-│       ├── main.dart
-│       ├── config/      # Theme, API config
-│       ├── models/      # Data models
-│       ├── providers/   # State management
-│       ├── screens/     # App screens
-│       ├── widgets/     # Reusable widgets
-│       └── services/    # API & storage services
-└── elite_admin/         # Web admin panel (HTML/CSS/JS)
-    ├── index.html
-    ├── css/admin.css
-    └── js/admin.js
-```
+## المكونات
 
-## Setup Instructions
+| المكون | المسار | التقنية |
+|--------|--------|---------|
+| تطبيق الموبايل | `elite_app/` | Flutter (Android + iOS) |
+| الخادم الخلفي | `elite_backend/` | Node.js + Express + MySQL |
+| لوحة التحكم | `elite_admin/` | HTML + Bootstrap RTL + JS |
+| قاعدة البيانات | `database/` | MySQL (utf8mb4) |
 
-### 1. Database (MySQL)
+## المتطلبات
+
+- **Node.js** 18+
+- **MySQL** 8.0+
+- **Flutter** 3.2+
+- **Firebase** project (للإشعارات)
+
+## التثبيت السريع
+
+### 1. قاعدة البيانات
 
 ```bash
-# Create database
 mysql -u root -p < database/schema.sql
 ```
 
-### 2. Backend
+### 2. الخادم الخلفي
 
 ```bash
 cd elite_backend
-
-# Configure environment
-cp .env .env.local
-# Edit .env with your MySQL credentials
-
-# Install dependencies
+cp .env.example .env
+# عدّل .env بإعدادات قاعدة البيانات وكلمة السر
 npm install
-
-# Initialize database with admin user
-node setup.js
-
-# Start server
-npm start
+node server.js
 ```
 
-Server runs on `http://localhost:3000`
+عند أول تشغيل، افتح لوحة التحكم على `http://localhost:3000/admin` - سيظهر نموذج إنشاء حساب المدير تلقائياً.
 
-Default admin: `admin` / `admin123`
+### 3. Firebase (للإشعارات)
 
-### 3. Admin Panel
+1. أنشئ مشروع في [Firebase Console](https://console.firebase.google.com/)
+2. فعّل Cloud Messaging
+3. حمّل ملف Service Account:
+   - Firebase Console → Project Settings → Service Accounts → Generate New Private Key
+   - احفظه كـ `elite_backend/firebase-service-account.json`
+4. لأندرويد:
+   - Firebase Console → Project Settings → Your Apps → Add Android App
+   - Package name: `com.elitefabrics.elite`
+   - حمّل `google-services.json` → ضعه في `elite_app/android/app/`
+5. لـ iOS:
+   - Firebase Console → Add iOS App
+   - Bundle ID: `com.elitefabrics.elite`
+   - حمّل `GoogleService-Info.plist` → ضعه في `elite_app/ios/Runner/`
 
-Open `http://localhost:3000/admin` in your browser.
-
-### 4. Flutter App
+### 4. تطبيق الموبايل
 
 ```bash
 cd elite_app
+```
 
-# Update API URL in lib/config/api_config.dart
-# Set baseUrl to your server address
+عدّل عنوان الخادم في `lib/config/api_config.dart`:
+```dart
+static const String baseUrl = 'https://your-server.com/api';
+```
 
-# Install dependencies
+```bash
 flutter pub get
-
-# Run on device/emulator
 flutter run
 ```
 
+### بناء للإنتاج
+
+```bash
+# Android APK
+flutter build apk --release
+
+# Android App Bundle (للمتجر)
+flutter build appbundle --release
+
+# iOS
+flutter build ios --release
+```
+
+## SSL/HTTPS
+
+لتفعيل HTTPS، أضف في `.env`:
+
+```
+SSL_KEY=/path/to/privkey.pem
+SSL_CERT=/path/to/fullchain.pem
+SSL_PORT=443
+```
+
+## نظام الصلاحيات
+
+| النوع | الوصف |
+|-------|-------|
+| **مدير** (`admin`) | جميع الصلاحيات + إدارة الموظفين |
+| **موظف** (`employee`) | صلاحيات محددة حسب الحساب |
+
+الصلاحيات المتاحة: `dashboard`, `orders`, `fabrics`, `inventory`, `customers`, `banners`, `notifications`
+
+مثال - موظف القص: صلاحيات `orders` + `inventory`
+
 ## API Endpoints
 
-### Auth
-- `POST /api/auth/register` - Customer registration
-- `POST /api/auth/login` - Customer login
-- `GET /api/auth/profile` - Get profile (auth required)
+### عام (بدون مصادقة)
+- `GET /api/fabrics` - قائمة الأقمشة
+- `GET /api/fabrics/:id/colors` - ألوان القماش
+- `GET /api/banners` - البنرات
+- `GET /api/health` - فحص الخادم
 
-### Fabrics
-- `GET /api/fabrics` - List fabrics (?category=neutral|warm|cold&search=...)
-- `GET /api/fabrics/:id/colors` - List colors for a fabric
+### مصادقة المستخدم
+- `POST /api/auth/register` - تسجيل جديد
+- `POST /api/auth/login` - تسجيل دخول
+- `GET /api/auth/profile` - الملف الشخصي
+- `PUT /api/auth/profile` - تحديث الملف
 
-### Orders (auth required)
-- `POST /api/orders` - Place order
-- `GET /api/orders` - List my orders
-- `GET /api/orders/:id` - Order details with tracking
+### طلبات المستخدم
+- `POST /api/orders` - طلب جديد (مباشر، بدون سلة)
+- `GET /api/orders` - طلباتي
+- `GET /api/orders/:id` - تفاصيل الطلب
 
-### Admin (admin auth required)
-- `POST /api/admin/login` - Admin login
-- `GET /api/admin/dashboard` - Dashboard stats
-- CRUD: `/api/admin/fabrics`, `/api/admin/colors`, `/api/admin/orders`
-- `PUT /api/admin/orders/:id/status` - Update order status
+### الإشعارات
+- `POST /api/notifications/register-token` - تسجيل جهاز
+- `POST /api/notifications/unregister-token` - إلغاء تسجيل
 
-## Features
+### لوحة التحكم (يتطلب مصادقة مدير/موظف)
+- `POST /api/admin/login` - دخول لوحة التحكم
+- `GET /api/admin/setup-check` - فحص أول إعداد
+- `POST /api/admin/setup` - إنشاء أول مدير
+- `GET /api/admin/dashboard` - إحصائيات
+- CRUD: `/api/admin/fabrics`, `/api/admin/colors`, `/api/admin/orders`, `/api/admin/banners`, `/api/admin/customers`, `/api/admin/inventory`, `/api/admin/employees`
+- `PUT /api/admin/orders/:id/status` - تحديث حالة (+ إشعار تلقائي)
+- `POST /api/notifications/send` - إرسال إشعار
 
-### Customer App
-- Browse fabrics with color filter (neutral/warm/cold)
-- Search by color name or code
-- Select meters and add to cart
-- Account registration with name, phone, address
-- Order placement and tracking
-- Order status tracking (5 stages):
-  - بالانتظار (Pending)
-  - تم القبول (Accepted)
-  - قيد القص (Cutting)
-  - قيد التوصيل (Delivering)
-  - وصلت (Delivered)
+## مراحل الطلب
 
-### Admin Panel
-- Dashboard with stats
-- Fabric management (CRUD)
-- Color management with image upload
-- Inventory tracking
-- Order management with status updates
-- Customer overview
+```
+بالانتظار → تم القبول → قيد القص → قيد التوصيل → وصلت
+```
 
-## Brand Colors
-- Primary: #1B3A2D (Dark Green)
-- Accent: #C8A96E (Gold)
-- Background: #F5F0EB (Cream)
+عند تغيير الحالة من لوحة التحكم، يُرسل إشعار تلقائي للزبون.
+
+## الميزات
+
+### تطبيق الزبون
+- تصفح الأقمشة مع فلتر التصنيف (محايدة/دافئة/باردة)
+- بحث بالاسم أو الكود
+- طلب مباشر (بدون سلة) - إدخال عدد الأمتار يدوياً
+- لا توجد أسعار - فقط كميات بالأمتار
+- تتبع حالة الطلب بـ 5 مراحل
+- إشعارات فورية عند تحديث الطلب
+- بنر إعلاني متحرك على الصفحة الرئيسية
+- واجهة عربية RTL بالكامل
+
+### لوحة التحكم
+- لوحة معلومات بالإحصائيات
+- إدارة الأقمشة والألوان مع رفع الصور
+- تتبع المخزون بالأمتار
+- إدارة الطلبات مع تغيير الحالة
+- إرسال إشعارات للزبائن
+- إدارة البنرات الإعلانية
+- حسابات موظفين بصلاحيات مخصصة
+- حسابات مدراء بصلاحيات كاملة
+
+## الألوان
+
+- الأساسي: `#1B3A2D` (أخضر داكن)
+- الذهبي: `#C8A96E` (ذهبي)
+- الخلفية: `#F5F0EB` (كريمي)
+
+## هيكل المشروع
+
+```
+elite/
+├── database/schema.sql
+├── elite_backend/
+│   ├── server.js
+│   ├── db.js
+│   ├── firebase.js
+│   ├── setup.js
+│   ├── middleware/auth.js
+│   ├── routes/
+│   │   ├── admin.js
+│   │   ├── auth.js
+│   │   ├── banners.js
+│   │   ├── fabrics.js
+│   │   ├── notifications.js
+│   │   ├── orders.js
+│   │   └── upload.js
+│   ├── uploads/
+│   ├── .env.example
+│   └── package.json
+├── elite_admin/
+│   ├── index.html
+│   ├── css/admin.css
+│   └── js/admin.js
+├── elite_app/
+│   ├── lib/
+│   │   ├── main.dart
+│   │   ├── config/
+│   │   ├── models/
+│   │   ├── providers/
+│   │   ├── services/
+│   │   ├── screens/
+│   │   └── widgets/
+│   ├── assets/images/
+│   ├── android/
+│   ├── ios/
+│   └── pubspec.yaml
+└── README.md
+```

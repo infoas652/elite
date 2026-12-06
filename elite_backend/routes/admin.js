@@ -29,6 +29,16 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// Check if setup is needed
+router.get('/setup-check', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT COUNT(*) AS count FROM admins');
+    res.json({ needsSetup: rows[0].count === 0 });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
 // Setup first admin (only if none exist)
 router.post('/setup', async (req, res) => {
   try {

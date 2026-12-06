@@ -40,9 +40,19 @@ async function apiFetch(url, opts = {}) {
   return r;
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
   if (token && currentUser) showApp();
-  else showLogin();
+  else {
+    showLogin();
+    try {
+      const r = await fetch(API + '/admin/setup-check');
+      const d = await r.json();
+      if (d.needsSetup) {
+        document.getElementById('setupForm').style.display = 'block';
+        document.getElementById('loginForm').style.display = 'none';
+      }
+    } catch {}
+  }
 });
 
 function showLogin() {
@@ -52,7 +62,7 @@ function showLogin() {
 
 function showApp() {
   document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('mainApp').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'block';
   buildSidebar();
   const first = getFirstPage();
   navigate(first);
@@ -704,5 +714,5 @@ async function deleteEmployee(id) {
 // --- Utility ---
 function esc(str) {
   if (!str) return '';
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
