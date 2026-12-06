@@ -25,8 +25,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [EliteTheme.primaryDark, EliteTheme.primary],
-            stops: [0, 0.3],
+            colors: [Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF111111)],
+            stops: [0, 0.2, 0.4],
           ),
         ),
         child: SafeArea(
@@ -35,6 +35,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Column(
               children: [
                 const SizedBox(height: 20),
+                Image.asset(
+                  'assets/images/logo_splash.png',
+                  width: 80, height: 80,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Text('EF',
+                    style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: EliteTheme.accent),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 const Text('إنشاء حساب', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white)),
                 const SizedBox(height: 8),
                 Text('أنشئ حسابك لطلب الأقمشة', style: TextStyle(color: Colors.white.withOpacity(0.7))),
