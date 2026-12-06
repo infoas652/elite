@@ -100,7 +100,17 @@ echo "Backend running on port 3000."
 # --- Setup Nginx reverse proxy ---
 echo ""
 echo "[6/7] Configuring Nginx..."
-cat > /etc/nginx/sites-available/elite <<NGINX
+
+# Detect nginx config directory
+if [ -d /etc/nginx/sites-available ]; then
+    NGINX_CONF="/etc/nginx/sites-available/elite"
+    NGINX_LINK="/etc/nginx/sites-enabled/elite"
+else
+    NGINX_CONF="/etc/nginx/conf.d/elite.conf"
+    NGINX_LINK=""
+fi
+
+cat > "$NGINX_CONF" <<NGINX
 server {
     listen 80;
     server_name $DOMAIN;
@@ -121,7 +131,7 @@ server {
 }
 NGINX
 
-ln -sf /etc/nginx/sites-available/elite /etc/nginx/sites-enabled/
+[ -n "$NGINX_LINK" ] && ln -sf "$NGINX_CONF" "$NGINX_LINK"
 nginx -t && systemctl reload nginx
 echo "Nginx configured for $DOMAIN"
 
