@@ -65,45 +65,27 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 140,
-                      height: 140,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.3),
-                            blurRadius: 30,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(28),
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            decoration: BoxDecoration(
-                              color: EliteTheme.accent,
-                              borderRadius: BorderRadius.circular(28),
-                            ),
-                            child: const Center(
-                              child: Text('E', style: TextStyle(
-                                fontSize: 64, fontWeight: FontWeight.w800,
-                                color: EliteTheme.primaryDark,
-                              )),
-                            ),
-                          ),
+                    Image.asset(
+                      'assets/images/logo_splash.png',
+                      width: 220,
+                      height: 220,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 140,
+                        height: 140,
+                        decoration: BoxDecoration(
+                          color: EliteTheme.accent,
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        child: const Center(
+                          child: Text('E', style: TextStyle(
+                            fontSize: 64, fontWeight: FontWeight.w800,
+                            color: EliteTheme.primaryDark,
+                          )),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 28),
-                    const Text('Elite', style: TextStyle(
-                      fontSize: 40, fontWeight: FontWeight.w800,
-                      color: Colors.white, letterSpacing: 4,
-                    )),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Text('أناقة وخصوصية في كل تفصيلة', style: TextStyle(
                       fontSize: 14, color: Colors.white.withOpacity(0.7),
                     )),
